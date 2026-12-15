@@ -1,0 +1,24 @@
+Turn my cat from these reference photos into a cute 2D pixel-art game character that I can use as an animated desktop pet.
+
+Preserve my cat's distinctive fur colors, eyes, nose, facial markings, and body proportions. Make it adorable and expressive while keeping it recognizable as my actual cat.
+
+Create a game-ready sprite sheet featuring the following animations:
+
+- Idle and blinking
+- Walking
+- Running
+- Sitting
+- Sleeping
+- Jumping
+- Playing with its paws
+- Stretching
+- Yawning
+- Stalking and hunting a small invisible prey
+  
+  Include multiple sequential frames for each animation to allow smooth movement.
+  
+  Use a consistent character design, scale, pixel-art style, and equally sized grid cells. Keep every frame fully inside its cell.
+  
+  Use a transparent background, with no text, labels, borders, shadows, or unnecessary objects.
+  
+  The final sprite sheet will be used to build an interactive Windows desktop companion.

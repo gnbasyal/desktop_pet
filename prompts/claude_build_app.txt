@@ -1,0 +1,9 @@
+Build an interactive Windows desktop pet using the cat sprite sheets in smude_cat_sprite_sheet.
+
+Make the cat freely walk around my screen, run, jump, sleep on the taskbar, stretch, play, and chase my mouse cursor, and in general all the actions depicted in the sprite sheets. It should also react when I click on it.
+
+Extract the animation frames from the provided sprite sheet and make the transitions smooth and natural.
+
+The cat should always appear on top of other applications, with a transparent background, without a visible application window, and without interrupting my work.
+
+Make it feel like a real little cat living inside my computer.
