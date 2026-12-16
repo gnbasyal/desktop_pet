@@ -107,8 +107,63 @@ for label, fn in [
     step(60)
     run(label, fn, 6)
 
-cat.begin(cat.task_sleep(30), "sleep")
-step(300)
+LEFT_DBL = type("E", (), {"button": lambda s: catmod.Qt.LeftButton})()
+
+
+def rapid_clicks():
+    # 5 fast real clicks arrive from Qt as click, double-click, click, double-click, click
+    for k in range(5):
+        cat.on_click() if k % 2 == 0 else cat.mouseDoubleClickEvent(LEFT_DBL)
+        step(8)
+    assert cat.task_name == "annoyed", f"5 fast clicks gave {cat.task_name!r}, not 'annoyed'"
+
+
+cat.begin(cat.task_sit(30), "sit")
+step(60)
+run("5 fast clicks", rapid_clicks, 6)
+
+
+def clicks_while_hopping():
+    cat.begin(cat.task_hop(), "hop")
+    step(12)
+    assert cat.mode == "air", "hop should be airborne"
+    rapid_clicks()
+    while cat.mode != "ground":
+        step()
+    step(60)
+    assert cat.task_name == "annoyed", f"after landing: {cat.task_name!r}"
+
+
+cat.begin(cat.task_sit(30), "sit")
+step(200)
+run("5 clicks mid-hop", clicks_while_hopping, 6)
+
+
+def fall_asleep():
+    cat.begin(cat.task_sleep(30), "sleep")
+    for _ in range(3000):
+        if cat.sleeping:
+            return
+        step()
+    raise AssertionError("cat never fell asleep")
+
+
+step(200)
+fall_asleep()
+run("sleep-dblclick", lambda: cat.mouseDoubleClickEvent(LEFT_DBL), 0.1)  # 1st of the pair: stirs
+
+
+def sleep_double():
+    assert cat.task_name == "sleep" and cat.sleeping, "single click should not wake it"
+    cat.mouseDoubleClickEvent(LEFT_DBL)  # 2nd of the pair: wakes
+    assert cat.task_name == "wake", f"double-click on sleeper gave {cat.task_name!r}"
+
+
+run("sleep-dbl-wakes", sleep_double, 8)
+
+step(200)
+fall_asleep()
+step(200)  # let the clicks above expire (2.5 s window)
 run("sleep-click1", cat.on_click, 1)
 run("sleep-click2", cat.on_click, 8)
 

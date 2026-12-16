@@ -986,10 +986,11 @@ class Cat(QWidget):
         self.dragging = False
 
     def mouseDoubleClickEvent(self, e):
-        if e.button() == Qt.LeftButton and self.mode == "ground" and not self.sleeping:
-            self.clicks.clear()
-            self.begin(self.task_roll(hearts=True), "roll", interruptible=False)
-            self.press = None
+        # Qt turns the 2nd of two quick clicks into a double-click (instead of a
+        # press). It still counts as a click, so rapid clicking reaches 5.
+        if e.button() == Qt.LeftButton:
+            self.press = None  # its release must not count a second time
+            self.on_click(double=True)
 
     def start_drag(self):
         self.dragging = True
@@ -1028,16 +1029,18 @@ class Cat(QWidget):
         self.fall(clamp(self.vx, -vmax, vmax) * 0.8, clamp(self.vy, -vmax, vmax) * 0.8, "fall")
         self.task = None
 
-    def on_click(self):
-        if self.mode != "ground":
+    def on_click(self, double=False):
+        if self.mode == "held":
             return
         now = self.clock
         self.clicks = [t for t in self.clicks if now - t < 2.5] + [now]
         n = len(self.clicks)
-        if n >= 5:
+        if n >= 5:  # works mid-air too (e.g. a click made it hop); runs after landing
             self.clicks.clear()
             self.begin(self.task_annoyed(), "annoyed", interruptible=False)
             return
+        if self.mode != "ground":
+            return  # airborne clicks only count toward the 5
         if self.sleeping:
             if n == 1:  # stirs (small squash) with a "?", keeps snoozing
                 self.squash(0.06)
@@ -1047,6 +1050,9 @@ class Cat(QWidget):
                 self.begin(self.task_wake(True), "wake", interruptible=False)
             return
         if self.task_name in ("annoyed",):
+            return
+        if double:
+            self.begin(self.task_roll(hearts=True), "roll", interruptible=False)
             return
         choice = random.choices(["purr", "meow", "swat", "hop", "roll", "blink"], [3, 3, 2, 1.5, 1.2, 2])[0]
         if choice == "blink":

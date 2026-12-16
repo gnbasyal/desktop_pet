@@ -165,8 +165,10 @@ Start-with-Windows writes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\De
 - **Input** (only on the pet's opaque pixels):
   - Click: a random choice of purr, meow, swat, hop, roll, or love-blink.
   - 5 clicks within 2.5 s: `annoyed` ("Hss!", runs away, sulks with its back turned).
+    - Clicks count even while airborne (a click may make it hop); airborne clicks do nothing else, and the annoyed script runs after landing.
+    - **Qt delivers the 2nd of two quick clicks as `mouseDoubleClickEvent`, not a press.** So 5 fast clicks arrive as click, double, click, double, click. `mouseDoubleClickEvent` therefore calls `on_click(double=True)`, which counts toward the 5 (and toward waking a sleeper) and only rolls if nothing else applies.
   - Click while asleep: the 1st click makes it stir (a small procedural squash, no ear frames exist) with a "?", the 2nd wakes it startled.
-  - Double-click: roll with hearts.
+  - Double-click: roll with hearts (unless it's asleep, annoyed, or the click completes a 5-click burst).
   - Drag more than 7 px: pick up.
   - Right-click: the tray menu.
   - Hover-rubbing (more than 450 px of motion with decay): purr with hearts. Hearts only if asleep.
@@ -250,7 +252,7 @@ They have a grey gradient background (lum about 100–190) with a dark vignette 
 - The exe runs standalone from an empty folder with no Python on PATH.
 
 **Not verified:**
-- Real physical mouse clicking or dragging of the live pet. The handlers were exercised only through the simulation, to avoid hijacking the user's cursor.
+- Real physical mouse dragging of the live pet. Clicks were verified once by posting window messages (5-click fix); dragging only through the simulation, to avoid hijacking the user's cursor.
 - Walking across monitors live. The machine has 2 monitors: a secondary at x −1920..0 and the primary at 0..1920, with the taskbar on the primary.
 - Mixed-DPI setups.
 - How the unsigned exe behaves on other PCs (SmartScreen warning; possible antivirus false positives).
@@ -266,6 +268,7 @@ They have a grey gradient background (lum about 100–190) with a dark vignette 
 7. **User question:** is the exe alone enough to give away? Yes. Verified standalone, and documented the SmartScreen, keep-in-a-permanent-folder, and Windows 10/11 64-bit caveats.
 8. **User report:** a Slack screen share loaded forever while the pet was running, and worked after quitting it (starting the pet after the share began was fine). The code was reviewed and **no obvious bug was found**: the pet only reads other windows' info, re-asserts its own topmost, and uses no capture APIs, hooks or blocking calls. Cause not established; nothing was changed. Next step if it recurs: reproduce, then isolate (chase/climb off, asleep, window vs whole-screen share).
 9. **User request:** pet naming (see §2.5), in `main.py` (`ask_name`, `custom_name`, `menu_title`). Tested with a scripted dialog against a scratch `APPDATA`; exe rebuilt and verified standalone.
+10. **User report:** "click 5 times" never worked. Cause: each double-click cleared the click counter (and a hop made later clicks not count). Fixed as described in §5 Input. `simulate.py` now feeds the real Qt sequence (click/double alternating), clicks mid-hop, and double-clicks on a sleeper; it also waits until the cat is really asleep before the sleeping-click tests (they used to run before it lay down). Also verified by posting real `WM_LBUTTONDOWN/UP` messages to a test window (no cursor movement).
 
 ## 10. Working notes for the next Claude
 
