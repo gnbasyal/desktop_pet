@@ -9,7 +9,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 os.environ["QT_ENABLE_HIGHDPI_SCALING"] = "0"
 
-from PySide6.QtCore import QPoint, QPointF  # noqa: E402
+from PySide6.QtCore import QPoint  # noqa: E402
 from PySide6.QtGui import QColor, QImage, QPainter  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
@@ -180,15 +180,72 @@ def drag():
 run("drag+throw", drag, 4)
 
 
-def pet():
-    cat.begin(cat.task_sit(20), "sit")
+def rub(strokes, amp, steps_per_stroke=10, ms=16):
+    """Move the fake pointer back and forth over the cat's middle."""
+    cy = int(cat.y - cat.frame().h * 0.5)
+    for k in range(strokes * steps_per_stroke):
+        ph = (k % (2 * steps_per_stroke)) / steps_per_stroke  # 0..2: there and back
+        off = amp * (ph if ph <= 1 else 2 - ph) - amp / 2
+        cursor[0] = QPoint(int(cat.x + off), cy)
+        step(1, ms)
+
+
+def calm_sit():
+    cursor[0] = QPoint(int(cat.x + 600), int(cat.y - 300))  # pointer well away
+    step(300)  # petting cooldown expires
+    cat.begin(cat.task_sit(30), "sit")
     step(80)
-    for i in range(120):
-        cat.on_pet(QPointF(cat.x + (i % 10) * 9, cat.y - 40))
-        step(1)
 
 
-run("petting", pet, 3)
+def pet():
+    calm_sit()
+    rub(5, 40)  # 5 strokes of 40 px, ~6 strokes/s
+    assert cat.task_name == "purr", f"rubbing gave {cat.task_name!r}, not 'purr'"
+
+
+def pet_slow():
+    calm_sit()
+    rub(5, 30, steps_per_stroke=8, ms=50)  # gentle: 30 px strokes, 2.5/s, at the idle 50 ms tick
+    assert cat.task_name == "purr", f"gentle rubbing gave {cat.task_name!r}"
+
+
+def pass_over():
+    calm_sit()
+    y = int(cat.y - cat.frame().h * 0.5)
+    for k in range(60):  # one sweep across the cat, as when just moving the mouse past
+        cursor[0] = QPoint(int(cat.x - 300 + k * 10), y)
+        step()
+    assert cat.task_name == "sit", f"a single pass gave {cat.task_name!r}"
+
+
+def jitter():
+    calm_sit()
+    rub(12, 6)  # tiny 6 px wobble, e.g. a resting hand
+    assert cat.task_name == "sit", f"jitter gave {cat.task_name!r}"
+
+
+def pet_sleeping():
+    calm_sit()
+    fall_asleep()
+    n_hearts = sum(p.kind == "heart" for p in cat.effects.items)
+    rub(5, 50)
+    hearts = sum(p.kind == "heart" for p in cat.effects.items)
+    assert cat.sleeping and cat.task_name == "sleep", "rubbing should not wake it"
+    assert hearts >= n_hearts + 3, "rubbing a sleeper should show hearts"
+
+
+def chase_not_hijacked():
+    calm_sit()
+    cat.play_now()
+    step(30)
+    rub(6, 40)  # playing: wiggling the pointer near the cat must stay a chase
+    assert cat.task_name == "chase", f"chase became {cat.task_name!r}"
+
+
+for label, fn in [("petting", pet), ("pet-gentle", pet_slow), ("pass-over", pass_over), ("jitter", jitter),
+                  ("pet-asleep", pet_sleeping), ("chase-kept", chase_not_hijacked)]:
+    run(label, fn, 1)
+cursor[0] = QPoint(int(cat.x + 600), int(cat.y - 300))
 
 # free-running brain for a simulated 20 minutes
 try:

@@ -169,9 +169,9 @@ Start-with-Windows writes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\De
     - **Qt delivers the 2nd of two quick clicks as `mouseDoubleClickEvent`, not a press.** So 5 fast clicks arrive as click, double, click, double, click. `mouseDoubleClickEvent` therefore calls `on_click(double=True)`, which counts toward the 5 (and toward waking a sleeper) and only rolls if nothing else applies.
   - Click while asleep: the 1st click makes it stir (a small procedural squash, no ear frames exist) with a "?", the 2nd wakes it startled.
   - Double-click: roll with hearts (unless it's asleep, annoyed, or the click completes a 5-click burst).
-  - Drag more than 7 px: pick up.
+  - Drag more than 7 px: pick up. (Mouse tracking is off; move events only matter while the left button is held.)
   - Right-click: the tray menu.
-  - Hover-rubbing (more than 450 px of motion with decay): purr with hearts. Hearts only if asleep.
+  - Rubbing (`update_petting`, called every tick): the pointer going **back and forth horizontally** over the cat's frame box (+12 px margin). It uses the polled `QCursor.pos()`, not mouse events, so it works over see-through pixels. A stroke = the pointer turning back after moving ≥ `PET_MIN_STROKE` (12 px × DPI); `PET_STROKES` (3) strokes within `PET_WINDOW` (2 s) → purr with hearts (only hearts if asleep; it doesn't wake). 4 s cooldown. Ignored while held, airborne, mid-click, or during `chase` (so wiggling the pointer while playing stays a chase). A single pass across the cat or a tiny wobble doesn't count.
 - **Tray menu:** title line (the user's name for the pet, else the pet type name), Come here!, Play with me (chase), Nap time / Wake up, Give me a name… / Rename …, Size ▸, the toggles (chase, climb, calm, hide during fullscreen, start with Windows), and quit. A left-click on the tray icon means "Come here!".
 
 ### Sprites (sprites.py)
@@ -269,6 +269,7 @@ They have a grey gradient background (lum about 100–190) with a dark vignette 
 8. **User report:** a Slack screen share loaded forever while the pet was running, and worked after quitting it (starting the pet after the share began was fine). The code was reviewed and **no obvious bug was found**: the pet only reads other windows' info, re-asserts its own topmost, and uses no capture APIs, hooks or blocking calls. Cause not established; nothing was changed. Next step if it recurs: reproduce, then isolate (chase/climb off, asleep, window vs whole-screen share).
 9. **User request:** pet naming (see §2.5), in `main.py` (`ask_name`, `custom_name`, `menu_title`). Tested with a scripted dialog against a scratch `APPDATA`; exe rebuilt and verified standalone.
 10. **User report:** "click 5 times" never worked. Cause: each double-click cleared the click counter (and a hop made later clicks not count). Fixed as described in §5 Input. `simulate.py` now feeds the real Qt sequence (click/double alternating), clicks mid-hop, and double-clicks on a sleeper; it also waits until the cat is really asleep before the sleeping-click tests (they used to run before it lay down). Also verified by posting real `WM_LBUTTONDOWN/UP` messages to a test window (no cursor movement).
+11. **User report:** rubbing never worked. The old rule (450 px of hover motion, decaying 1.5/s, only counted over opaque pixels) needed ~675 px/s sustained over a sprite only 54 px wide (sitting, medium), and the old sim test never asserted the purr (it peaked at 318/450). Replaced with back-and-forth stroke detection (§5 Input). `simulate.py` now asserts: rubbing → purr (also gentle rubbing at the real 50 ms idle tick), a single pass and jitter → nothing, rubbing a sleeper → hearts without waking, rubbing during chase → still chase. Idle CPU unchanged (old vs new measured the same; sitting varies 0.2–2.7% with blinks).
 
 ## 10. Working notes for the next Claude
 

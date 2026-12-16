@@ -29,6 +29,11 @@ GAITS = {
 
 SAY_CLICK = ["Meow!", "Mrrp?", "Mew~", "Mrow!", "Prrt?"]
 
+# petting: PET_STROKES direction changes of >= PET_MIN_STROKE px (× DPI) within PET_WINDOW s
+PET_STROKES = 3
+PET_MIN_STROKE = 12
+PET_WINDOW = 2.0
+
 
 def clamp(v, lo, hi):
     return lo if v < lo else hi if v > hi else v
@@ -43,7 +48,6 @@ class Cat(QWidget):
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.setAttribute(Qt.WA_NoSystemBackground)
-        self.setMouseTracking(True)
         self.setWindowTitle(name)
 
         self.bank, self.world, self.settings = bank, world, settings
@@ -82,9 +86,9 @@ class Cat(QWidget):
         self.dt = 0.016
         self.chase_cd = 8.0
         self.clicks = []
-        self.pet_acc = 0.0
         self.pet_cd = 0.0
-        self._pet_last = None
+        self.pet_strokes = []  # clock times of recent rubbing strokes
+        self.rub_x, self.rub_dir = None, 0
         self.user_idle = 0.0
 
         # input
@@ -371,8 +375,6 @@ class Cat(QWidget):
         self.clock += dt
         self.update_cursor(dt)
         self.energy = clamp(self.energy - (0.0 if self.sleeping else 0.05) * dt, 0, 100)
-        self.pet_acc *= math.exp(-dt * 1.5)
-        self.pet_cd -= dt
 
         if self.mode == "held":
             self.update_held(dt)
@@ -388,6 +390,7 @@ class Cat(QWidget):
                 if self.mode == "ground":
                     self.run_task()
             self.maybe_chase(dt)
+        self.update_petting(dt)
 
         self.effects.update(dt)
         self.fade_t += dt
@@ -972,8 +975,6 @@ class Cat(QWidget):
         if self.press is not None and (e.buttons() & Qt.LeftButton):
             if not self.dragging and (gp - self.press).manhattanLength() > 7 * self.u:
                 self.start_drag()
-        elif not e.buttons():
-            self.on_pet(gp)
 
     def mouseReleaseEvent(self, e):
         if e.button() != Qt.LeftButton:
@@ -1066,21 +1067,49 @@ class Cat(QWidget):
         else:
             self.begin(getattr(self, "task_" + choice)(), choice, interruptible=False)
 
-    def on_pet(self, gp):
-        if self.mode != "ground":
+    def update_petting(self, dt):
+        """Rubbing = the pointer going back and forth over the cat.
+
+        Uses the pointer position read every tick (not mouse events), so it also
+        works over the cat's see-through pixels. A stroke is counted each time
+        the pointer turns back after moving at least PET_MIN_STROKE.
+        """
+        self.pet_cd -= dt
+        if (self.mode != "ground" or self.pet_cd > 0 or self.press is not None
+                or self.task_name == "chase" or not self.pointer_over_cat()):
+            self.rub_x, self.rub_dir = None, 0
             return
-        if self._pet_last is None:
-            self._pet_last = gp
-        d = (gp - self._pet_last).manhattanLength()
-        self._pet_last = gp
-        if d > 80 * self.u:  # pointer just entered
+        x = self.cursor.x()
+        if self.rub_x is None:
+            self.rub_x = x
             return
-        self.pet_acc += d
-        if self.pet_acc > 450 * self.u and self.pet_cd <= 0:
-            self.pet_acc = 0
-            self.pet_cd = 4.0
-            if self.sleeping:
-                for _ in range(3):
-                    self.effects.heart(*self.head())
-            elif self.interruptible or self.task_name in ("sit", "blink"):
-                self.begin(self.task_purr(), "purr", interruptible=False)
+        dx = x - self.rub_x
+        if self.rub_dir == 0 or dx * self.rub_dir > 0:  # still going one way: track the far end
+            if self.rub_dir == 0:
+                if abs(dx) < PET_MIN_STROKE * self.u:
+                    return
+                self.rub_dir = 1 if dx > 0 else -1
+            self.rub_x = x
+            return
+        if -dx * self.rub_dir < PET_MIN_STROKE * self.u:
+            return  # small wobble back, not a stroke
+        self.rub_dir, self.rub_x = -self.rub_dir, x
+        self.pet_strokes = [t for t in self.pet_strokes if self.clock - t < PET_WINDOW] + [self.clock]
+        if len(self.pet_strokes) < PET_STROKES:
+            return
+        self.pet_strokes = []
+        self.pet_cd = 4.0
+        if self.sleeping:
+            for _ in range(3):
+                self.effects.heart(*self.head())
+        elif self.interruptible or self.task_name in ("sit", "blink"):
+            self.begin(self.task_purr(), "purr", interruptible=False)
+
+    def pointer_over_cat(self):
+        """Is the pointer inside the cat's current frame box (plus a small margin)?"""
+        fr = self.frame()
+        m = 12 * self.u
+        left = self.x - fr.ax - m
+        top = self.y - fr.ay - m
+        c = self.cursor
+        return left <= c.x() <= left + fr.w + 2 * m and top <= c.y() <= self.y + m
