@@ -21,7 +21,7 @@ From there you can call the pet over, start a play session, put it down for a na
 |---|---|
 | Click | Purrs with hearts, meows, swats at you, hops in surprise, or rolls over |
 | Double-click | Rolls onto its back |
-| Click while it sleeps | One click gets an ear-twitch. Click again and it wakes, yawns, and stretches |
+| Click while it sleeps | One click and it stirs in its sleep with a little “?”. Click again and it wakes, yawns, and stretches |
 | Click 5× quickly | “Hss!”: it storms off and sulks with its back to you |
 | Rub the mouse back and forth over it | Purrs, with hearts |
 | Drag | It gets picked up, dangles and swings, and you can throw it |

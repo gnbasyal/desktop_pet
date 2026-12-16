@@ -165,7 +165,7 @@ Start-with-Windows writes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\De
 - **Input** (only on the pet's opaque pixels):
   - Click: a random choice of purr, meow, swat, hop, roll, or love-blink.
   - 5 clicks within 2.5 s: `annoyed` ("Hss!", runs away, sulks with its back turned).
-  - Click while asleep: the 1st click twitches it with a "?", the 2nd wakes it startled.
+  - Click while asleep: the 1st click makes it stir (a small procedural squash, no ear frames exist) with a "?", the 2nd wakes it startled.
   - Double-click: roll with hearts.
   - Drag more than 7 px: pick up.
   - Right-click: the tray menu.

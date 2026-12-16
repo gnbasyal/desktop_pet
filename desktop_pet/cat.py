@@ -1039,7 +1039,7 @@ class Cat(QWidget):
             self.begin(self.task_annoyed(), "annoyed", interruptible=False)
             return
         if self.sleeping:
-            if n == 1:  # ear twitch, keeps snoozing
+            if n == 1:  # stirs (small squash) with a "?", keeps snoozing
                 self.squash(0.06)
                 hx, hy = self.head()
                 self.effects.mark(hx, hy, "?", None)
