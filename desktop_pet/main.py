@@ -6,9 +6,9 @@ import sys
 # Work in physical pixels so Qt and Win32 window coordinates agree.
 os.environ["QT_ENABLE_HIGHDPI_SCALING"] = "0"
 
-from PySide6.QtCore import QDir, QLockFile  # noqa: E402
+from PySide6.QtCore import QDir, QLockFile, Qt  # noqa: E402
 from PySide6.QtGui import QAction, QActionGroup, QCursor, QIcon  # noqa: E402
-from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon  # noqa: E402
+from PySide6.QtWidgets import QApplication, QInputDialog, QLineEdit, QMenu, QSystemTrayIcon  # noqa: E402
 
 from .cat import Cat, SIZES  # noqa: E402
 from .sprites import SpriteBank  # noqa: E402
@@ -18,6 +18,7 @@ APP_NAME = "DesktopPet"
 DEFAULT_PET = "white_cat"
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 DEFAULTS = {"pet": DEFAULT_PET, "size": "medium", "chase": True, "climb": True, "calm": False, "hide_fullscreen": True}
+NAME_MAX = 24  # longest name the user can give their pet
 
 
 def resource_dir():
@@ -101,7 +102,9 @@ class DesktopPetApp:
         self.app = app
         self.settings = Settings()
         self.pet_dir = pet_dir(self.settings.get("pet", DEFAULT_PET))
+        self.pet_id = os.path.basename(self.pet_dir)
         self.pet_name = pet_info(self.pet_dir).get("name", "Pet")
+        self._naming = False
         self.bank = SpriteBank(self.pet_dir)
         self.world = World()
         self.cat = Cat(self.bank, self.world, self.settings, self.pet_name)
@@ -119,13 +122,14 @@ class DesktopPetApp:
 
     def build_menu(self):
         m = QMenu()
-        title = m.addAction(f"{self.pet_name} 🐾")
-        title.setEnabled(False)
+        self.title_action = m.addAction(self.menu_title())
+        self.title_action.setEnabled(False)
         m.addSeparator()
         m.addAction("Come here!", self.cat.call_over)
         m.addAction("Play with me (chase the pointer)", self.cat.play_now)
         self.nap_action = m.addAction("Nap time", self.toggle_nap)
         m.addSeparator()
+        self.name_action = m.addAction(self.name_action_text(), self.ask_name)
 
         size_menu = m.addMenu("Size")
         grp = QActionGroup(size_menu)
@@ -157,6 +161,53 @@ class DesktopPetApp:
 
     def refresh_menu(self):
         self.nap_action.setText("Wake up" if self.cat.sleeping else "Nap time")
+        self.title_action.setText(self.menu_title())
+        self.name_action.setText(self.name_action_text())
+
+    # -- the name the user gave their pet (only shown in the menu) -----------
+    def custom_name(self):
+        names = self.settings.get("names")
+        name = names.get(self.pet_id) if isinstance(names, dict) else None
+        return " ".join(name.split())[:NAME_MAX] if isinstance(name, str) else ""
+
+    @staticmethod
+    def menu_text(text):
+        return text.replace("&", "&&")  # a lone '&' would become a keyboard shortcut
+
+    def menu_title(self):
+        return self.menu_text(f"{self.custom_name() or self.pet_name} 🐾")
+
+    def name_action_text(self):
+        name = self.custom_name()
+        return self.menu_text(f"Rename {name}…") if name else "Give me a name…"
+
+    def ask_name(self):
+        if self._naming:
+            return
+        self._naming = True
+        try:
+            dlg = QInputDialog()
+            dlg.setWindowFlag(Qt.WindowStaysOnTopHint, True)
+            dlg.setWindowIcon(self.icon)
+            dlg.setWindowTitle(f"Name your {self.pet_name}")
+            dlg.setLabelText(f"Name (up to {NAME_MAX} characters, leave empty to remove):")
+            dlg.setTextValue(self.custom_name())
+            edit = dlg.findChild(QLineEdit)
+            if edit is not None:
+                edit.setMaxLength(NAME_MAX)
+            if not dlg.exec():
+                return
+            name = " ".join(dlg.textValue().split())[:NAME_MAX]
+            old = self.settings.get("names")
+            names = dict(old) if isinstance(old, dict) else {}
+            if name:
+                names[self.pet_id] = name
+            else:
+                names.pop(self.pet_id, None)
+            self.settings.set("names", names)
+            self.refresh_menu()
+        finally:
+            self._naming = False
 
     def toggle_nap(self):
         if self.cat.sleeping:

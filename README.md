@@ -13,7 +13,7 @@ The pet always stays on top, has no window or taskbar button, never takes keyboa
 * **With Python** (needs `pip install pyside6`): double-click `DesktopPet.pyw`.
 
 The menu opens from the tray icon or by right-clicking the pet.
-From there you can call the pet over, start a play session, put it down for a nap, change the size, toggle the cursor chasing, window climbing, calm mode, and hiding during fullscreen apps, set it to start with Windows, or quit.
+From there you can call the pet over, start a play session, put it down for a nap, give it a name (shown at the top of that menu), change the size, toggle the cursor chasing, window climbing, calm mode, and hiding during fullscreen apps, set it to start with Windows, or quit.
 
 ## Interacting (white cat)
 

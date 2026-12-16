@@ -32,6 +32,10 @@ The only pet so far is a **White Cat**. It walks, runs, jumps, sleeps on the tas
    - **Do not rename or edit the user's own folders**: `smude_cat_sprite_sheet/` (sic), `smudge_cat_pictures/`, `prompts/`. They are source material, not code.
 3. **Never interrupt the user's work.** No focus stealing, no sounds, and low CPU (about 1% of one core when idle). The pet hides during fullscreen apps. Calm mode reduces activity.
 4. **Before handing over anything meant for another person** (the exe), verify it standalone.
+5. **The pet's name is cosmetic only.** The user can name the pet (tray menu → "Give me a name…" / "Rename …").
+   - The name must have **no effect on the pet itself**. It only replaces the title line at the top of the right-click/tray menu.
+   - The tooltip, window title, speech bubbles and behaviour keep using the pet type name from `pet.json` ("White Cat").
+   - Names are stored per pet (`names` in settings), at most 24 characters, whitespace collapsed; an empty name removes it.
 
 ## 3. Quick commands
 
@@ -90,7 +94,7 @@ prompts/                  USER'S prompts: how the sheets were generated (ChatGPT
 ```
 
 Generated settings live at `%APPDATA%/DesktopPet/settings.json`.
-The keys are `pet` (default `white_cat`), `size` (small/medium/large/huge), `chase`, `climb`, `calm`, and `hide_fullscreen`. The user picked **large**.
+The keys are `pet` (default `white_cat`), `size` (small/medium/large/huge), `chase`, `climb`, `calm`, `hide_fullscreen`, and `names` (`{pet_id: name}`, only present once the user names a pet). The user picked **large**.
 Start-with-Windows writes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\DesktopPet`, and is off unless the user ticks it in the tray.
 
 ## 5. Architecture
@@ -166,7 +170,7 @@ Start-with-Windows writes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\De
   - Drag more than 7 px: pick up.
   - Right-click: the tray menu.
   - Hover-rubbing (more than 450 px of motion with decay): purr with hearts. Hearts only if asleep.
-- **Tray menu:** Come here!, Play with me (chase), Nap time / Wake up, Size ▸, the toggles (chase, climb, calm, hide during fullscreen, start with Windows), and quit. A left-click on the tray icon means "Come here!".
+- **Tray menu:** title line (the user's name for the pet, else the pet type name), Come here!, Play with me (chase), Nap time / Wake up, Give me a name… / Rename …, Size ▸, the toggles (chase, climb, calm, hide during fullscreen, start with Windows), and quit. A left-click on the tray icon means "Come here!".
 
 ### Sprites (sprites.py)
 - `SpriteBank(pet_dir)` loads `animations.json`. `set_scale(s)` pre-scales every frame with smooth transformation and builds mirrored copies (with the anchor mirrored too).
@@ -260,10 +264,12 @@ They have a grey gradient background (lum about 100–190) with a dark vignette 
 5. **User request:** removed all crossfading, for the flipbook look.
 6. **User request:** removed all "Smudge" naming. Renamed the package `smudge/` to `desktop_pet/` and the launcher and exe to `DesktopPet`. Moved the assets to per-pet `assets/pets/white_cat/` with `pet.json`. The extractor now takes the sheet folder as an argument and has a `PETS` table. Migrated the settings folder to `%APPDATA%/DesktopPet`.
 7. **User question:** is the exe alone enough to give away? Yes. Verified standalone, and documented the SmartScreen, keep-in-a-permanent-folder, and Windows 10/11 64-bit caveats.
+8. **User report:** a Slack screen share loaded forever while the pet was running, and worked after quitting it (starting the pet after the share began was fine). The code was reviewed and **no obvious bug was found**: the pet only reads other windows' info, re-asserts its own topmost, and uses no capture APIs, hooks or blocking calls. Cause not established; nothing was changed. Next step if it recurs: reproduce, then isolate (chase/climb off, asleep, window vs whole-screen share).
+9. **User request:** pet naming (see §2.5), in `main.py` (`ask_name`, `custom_name`, `menu_title`). Tested with a scripted dialog against a scratch `APPDATA`; exe rebuilt and verified standalone.
 
 ## 10. Working notes for the next Claude
 
-- This is not a git repository. Don't commit unless asked.
+- This is a git repository (branch `main`). Don't commit unless asked.
 - After code changes: run `simulate.py` (expect `errors: 0`), then rebuild with `build_exe.bat`. Kill the running `DesktopPet.exe` first, and relaunch it afterwards if the user had it running.
 - Write test output to a scratch/temp directory, not the project.
 - Keep the user's preferences in §2. When something new is decided, add it to §2 and §9.
