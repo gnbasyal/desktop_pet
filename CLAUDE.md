@@ -36,6 +36,7 @@ The only pet so far is a **White Cat**. It walks, runs, jumps, sleeps on the tas
    - The name must have **no effect on the pet itself**. It only replaces the title line at the top of the right-click/tray menu.
    - The tooltip, window title, speech bubbles and behaviour keep using the pet type name from `pet.json` ("White Cat").
    - Names are stored per pet (`names` in settings), at most 24 characters, whitespace collapsed; an empty name removes it.
+6. **Hand pointer is on hold.** Don't re-add a custom pointer unless the user asks. They may find or make their own hand art (see §9.12).
 
 ## 3. Quick commands
 
@@ -270,6 +271,7 @@ They have a grey gradient background (lum about 100–190) with a dark vignette 
 9. **User request:** pet naming (see §2.5), in `main.py` (`ask_name`, `custom_name`, `menu_title`). Tested with a scripted dialog against a scratch `APPDATA`; exe rebuilt and verified standalone.
 10. **User report:** "click 5 times" never worked. Cause: each double-click cleared the click counter (and a hop made later clicks not count). Fixed as described in §5 Input. `simulate.py` now feeds the real Qt sequence (click/double alternating), clicks mid-hop, and double-clicks on a sleeper; it also waits until the cat is really asleep before the sleeping-click tests (they used to run before it lay down). Also verified by posting real `WM_LBUTTONDOWN/UP` messages to a test window (no cursor movement).
 11. **User report:** rubbing never worked. The old rule (450 px of hover motion, decaying 1.5/s, only counted over opaque pixels) needed ~675 px/s sustained over a sprite only 54 px wide (sitting, medium), and the old sim test never asserted the purr (it peaked at 318/450). Replaced with back-and-forth stroke detection (§5 Input). `simulate.py` now asserts: rubbing → purr (also gentle rubbing at the real 50 ms idle tick), a single pass and jitter → nothing, rubbing a sleeper → hearts without waking, rubbing during chase → still chase. Idle CPU unchanged (old vs new measured the same; sitting varies 0.2–2.7% with blinks).
+12. **Tried and reverted:** a hand pointer while interacting (poke on click, grab while dragging, open hand while rubbing). First Qt's built-in hands, then Kenney's CC0 Cursor Pixel Pack (side-view tiles #0178/#0175/#0177). The user found neither coherent with the cat, so it was reverted to commit `409c9aa`; they may provide their own art later. Notes for a redo: `QWidget.setCursor` only applies over the cat's opaque pixels (layered window), so the petting hand flickers over gaps unless the cat's box is painted with alpha 1/255 while petting (verified with `WindowFromPoint`); `Cat.cursor` is the pointer position and shadows `QWidget.cursor()`; ship images via `--add-data` in `build_exe.bat`.
 
 ## 10. Working notes for the next Claude
 
